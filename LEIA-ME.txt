@@ -1,0 +1,33 @@
+INVENTÁRIO DE CAMPO – app offline para Android (PWA)
+
+1) PUBLICAR (uma única vez, grátis) – GitHub Pages
+   a. Crie uma conta em github.com e um repositório público, ex.: inventario-campo
+   b. "Add file" > "Upload files": arraste TODOS os arquivos desta pasta (index.html, sw.js,
+      manifest.webmanifest, xlsx.full.min.js e os 3 ícones) > "Commit changes"
+   c. Settings > Pages > Source: "Deploy from a branch" > Branch: main / (root) > Save
+   d. Em 1–2 minutos o endereço fica pronto: https://SEU-USUARIO.github.io/inventario-campo/
+   (Alternativa: Netlify, Cloudflare Pages ou qualquer hospedagem com HTTPS. O app não funciona
+    abrindo o index.html direto do celular, porque precisa de HTTPS para o modo offline e o GPS.)
+
+2) INSTALAR NO CELULAR (com internet, uma vez)
+   a. Abra o endereço no Chrome do Android
+   b. Menu ⋮ > "Instalar app" (ou "Adicionar à tela inicial")
+   c. Abra o app pelo ícone, uma vez com internet. A partir daí funciona 100% offline.
+   d. Permita a Localização quando pedir (GPS das parcelas).
+
+3) NO CAMPO
+   Novo levantamento > Nova parcela (GPS) > Novo indivíduo (espécie, altura, CAP1…CAP7)
+   "Salvar e próximo" já abre a próxima árvore com o número seguinte.
+
+4) AO FINAL
+   Aba Exportar > "Baixar Excel" (vai para Downloads) ou "Enviar Excel" (WhatsApp/e-mail).
+   Na planilha-modelo: copie as colunas A a S da aba COLAR_NO_MODELO (a partir da linha 2),
+   clique em A2 da "Planilha de Campo" e use Colar especial > Valores + "Ignorar em branco".
+
+SEGURANÇA DOS DADOS
+   Os dados ficam só no aparelho. Faça "Backup (.json)" ao fim de cada dia e guarde fora do celular.
+   NÃO use "Limpar dados do site/armazenamento" do Chrome para este endereço: isso apaga os levantamentos.
+   Para atualizar o app: substitua os arquivos no GitHub; o celular atualiza na próxima abertura com internet.
+
+5) APK (opcional)
+   Com o app publicado, acesse pwabuilder.com, cole o endereço e gere o pacote Android (.apk/.aab).

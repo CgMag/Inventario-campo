@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inventário de Campo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}</style>
+</head>
+<body>
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#24452e">
+<style>
+/* Layout: app de uma coluna para celular – barra fixa no topo, lista de cartões, formulários em tela cheia, botão de ação no polegar */
+:root{
+  --bg:#eef1ec; --surface:#ffffff; --surface-2:#f6f8f4; --ink:#17231a; --muted:#5b6b5e; --line:#d3dbd2;
+  --accent:#24452e; --accent-ink:#ffffff; --accent-soft:#dfe9df; --sun:#b7790f; --sun-soft:#fbefd6;
+  --bad:#b3261e; --bad-soft:#fbe3e1; --ok:#2e7d32;
+  --font:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif; --mono:"Roboto Mono",ui-monospace,Menlo,monospace;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101612; --surface:#18211b; --surface-2:#1e2922; --ink:#e7eee8; --muted:#9aaa9d; --line:#2c3a30;
+  --accent:#8cc79a; --accent-ink:#0d1a11; --accent-soft:#223528; --sun:#e5a93c; --sun-soft:#3a2d12;
+  --bad:#f2928a; --bad-soft:#3d1916; --ok:#8cc79a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101612; --surface:#18211b; --surface-2:#1e2922; --ink:#e7eee8; --muted:#9aaa9d; --line:#2c3a30;
+  --accent:#8cc79a; --accent-ink:#0d1a11; --accent-soft:#223528; --sun:#e5a93c; --sun-soft:#3a2d12;
+  --bad:#f2928a; --bad-soft:#3d1916; --ok:#8cc79a; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--accent);color:var(--accent-ink);
+  display:flex;align-items:center;gap:8px;min-height:56px;padding-block:6px;
+  padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+.bar h1{font-size:18px;font-weight:600;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sub{display:block;font-size:12px;font-weight:400;opacity:.8}
+.iconbtn{background:none;border:0;color:inherit;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;cursor:pointer;flex:none}
+.iconbtn:focus-visible,.btn:focus-visible,.card:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.iconbtn svg{width:24px;height:24px}
+main{padding-block:12px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:720px;margin:0 auto;display:grid;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:grid;gap:6px;min-width:0}
+button.card{text-align:left;cursor:pointer;width:100%}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.big{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:14px}
+.muted{color:var(--muted);font-size:14px}
+.sci{font-style:italic}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface-2);border-radius:10px;padding:8px 10px;min-width:0}
+.stat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:4px}
+.tabs button{border:0;background:none;padding:10px 4px;border-radius:9px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent-soft);color:var(--ink)}
+.btn{border:0;border-radius:10px;min-height:48px;padding:0 18px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--bad-soft);color:var(--bad)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5}
+.fab{position:fixed;right:max(16px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:15;
+  height:60px;padding:0 22px;border-radius:30px;box-shadow:0 6px 18px rgba(0,0,0,.25);font-size:17px}
+.empty{text-align:center;padding:28px 16px;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.pill.warn{background:var(--sun-soft);color:var(--sun)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.ok{background:var(--accent-soft);color:var(--ok)}
+.tree{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center}
+.tree .n{font-size:20px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;color:var(--accent)}
+.tree .meta{text-align:right}
+.sheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;display:flex;flex-direction:column}
+.sheet .bar{position:sticky}
+.form{display:grid;gap:14px;padding-block:16px 140px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:720px;margin:0 auto;width:100%}
+.field{display:grid;gap:6px}
+.field label{font-size:13px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{width:100%;min-height:52px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font-size:18px}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stepper{display:grid;grid-template-columns:52px 1fr 52px;gap:8px}
+.stepper button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-size:22px;font-weight:700;cursor:pointer}
+.stepper input{text-align:center;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.caps{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.cap{position:relative}
+.cap input{text-align:center;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.cap small{position:absolute;right:10px;top:4px;font-size:11px;color:var(--muted)}
+.cap.warn input{border-color:var(--sun);background:var(--sun-soft)}
+.readout{background:var(--accent-soft);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.alerts{display:grid;gap:6px}
+.alert{border-radius:10px;padding:8px 12px;font-size:14px;background:var(--sun-soft);color:var(--ink);border-left:4px solid var(--sun)}
+.alert.bad{background:var(--bad-soft);border-left-color:var(--bad)}
+.splist{display:grid;gap:6px;max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--surface)}
+.spopt{border:0;background:none;text-align:left;padding:10px;border-radius:8px;cursor:pointer;display:grid;gap:2px}
+.spopt[aria-selected="true"]{background:var(--accent-soft)}
+.spopt small{color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;font-size:14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.actions{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--surface);border-top:1px solid var(--line);display:flex;gap:10px;
+  padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.actions .btn{flex:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:60;background:var(--ink);color:var(--bg);
+  padding:10px 18px;border-radius:999px;font-weight:600;font-size:15px;max-width:calc(100% - 32px)}
+.modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+.modal .card{max-width:420px;width:100%;gap:12px}
+.note{font-size:13px;color:var(--muted)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+@media (prefers-reduced-motion:no-preference){.toast{animation:pop .2s ease-out}@keyframes pop{from{opacity:0;transform:translate(-50%,8px)}}}
+</style>
+
+<div id="app"></div>
+<div id="layer"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="xlsx.full.min.js"></script>
+<script>
+"use strict";
+/* ===================== dados e persistência ===================== */
+const KEY = "inventario-campo.v1";
+/* Base de espécies: Lista de espécies Santo Expedito (1ª e 2ª campanhas), revisada.
+   Colunas: científico, popular, família, hábito, origem, endêmica, CNCFlora, IUCN, MMA 443/2014, MMA 148/2022 */
+const BASE_NAME = "Santo Expedito";
+const BASE_SPECIES_RAW = [["Ruellia brevifolia (Pohl) C.Ezcurra","","Acanthaceae","Subarbusto","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Agave americana L.","Agave","Agavaceae","Suculenta","Cultivada","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Alternanthera tenella Colla","","Amaranthaceae","Subarbusto","Nativa","Não","LC - Pouco Preocupante","Não consta","Não consta","Não consta"],["Gomphrena demissa Mart.","","Amaranthaceae","Subarbusto","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Anacardium occidentale L.","Cajueiro","Anacardiaceae","Árvore","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Astronium urundeuva (M.Allemão) Engl.","Aroeira","Anacardiaceae","Árvore","Nativa","Não","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Annona squamosa L.","Pinha","Annonaceae","Arbusto, Árvore","Cultivada","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Aspidosperma pyrifolium Mart. & Zucc.","Pereiro","Apocynaceae","Árvore","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Calotropis procera (Aiton) W.T.Aiton","Flor-de-seda","Apocynaceae","Arbusto","Naturalizada","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Funastrum clausum (Jacq.) Schltr.","","Apocynaceae","Liana/volúvel/trepadeira","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Plumeria pudica Jacq.","Jasmin-do-caribe","Apocynaceae","Arbusto, Árvore","Cultivada","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Copernicia prunifera (Mill.) H.E.Moore","Carnaúba","Arecaceae","Palmeira","Nativa","Sim","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Dypsis lutescens (H.Wendl.) Beentje & J.Dransf.","","Arecaceae","Palmeira","Cultivada","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Bidens pilosa L.","","Asteraceae","Erva","Naturalizada","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Adenocalymma apparicianum J.C.Gomes","","Bignoniaceae","Arbusto/Liana/volúvel/trepadeira","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Fridericia dispar (Bureau ex K.Schum.) L.G.Lohmann","","Bignoniaceae","Arbusto, Subarbusto","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Mansoa difficilis (Cham.) Bureau & K.Schum.","","Bignoniaceae","Liana/volúvel/trepadeira","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Tabebuia aurea (Silva Manso) Benth. & Hook.f. ex S.Moore","Craibeira","Bignoniaceae","Árvore","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Cochlospermum vitifolium (Willd.) Spreng.","Pacoté","Bixaceae","Arbusto, Árvore","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Varronia globosa Jacq.","","Boraginaceae","Arbusto","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Bromelia laciniosa Mart. ex Schult. & Schult.f.","Macambira","Bromeliaceae","Erva","Nativa","Sim","LC - Pouco Preocupante","Não consta","Não consta","Não consta"],["Commiphora leptophloeos (Mart.) J.B.Gillett","Imburana","Burseraceae","Arbusto, Árvore","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Cereus jamacaru DC.","Mandacaru","Cactaceae","Árvore, Suculenta","Nativa","Sim","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Melocactus zehntneri (Britton & Rose) Luetzelb.","Coroa de frade","Cactaceae","Subarbusto, Suculenta","Nativa","Sim","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Opuntia ficus-indica (L.) Mill.","Palma forrageira","Cactaceae","Subarbusto, Suculenta","Cultivada","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Pilosocereus catingicola (Gürke) Byles & G.D.Rowley","Facheiro","Cactaceae","Arbusto, Árvore, Suculenta","Nativa","Sim","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Tacinga palmadora (Britton & Rose) N.P.Taylor & Stuppy","","Cactaceae","Arbusto, Subarbusto, Suculenta","Nativa","Sim","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Tacinga inamoena (K.Schum.) N.P.Taylor & Stuppy","Quipá","Cactaceae","Subarbusto","Nativa","Sim","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Pilosocereus gounellei (F.A.C.Weber) Byles & G.D.Rowley","Xique-xique","Cactaceae","Subarbusto, Suculenta","Nativa","Sim","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Cynophalla hastata (Jacq.) J.Presl","Feijão-bravo","Capparaceae","Arbusto","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Neocalyptrocalyx longifolium (Mart.) Cornejo & Iltis","Icó","Capparaceae","Arbusto","Nativa","Sim","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Monteverdia rigida (Mart.) Biral","Bom-nome","Celastraceae","Arbusto, árvore","Nativa","Sim","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Combretum leprosum Mart.","Mufumbo","Combretaceae","Arbusto, Árvore, Liana","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Terminalia catappa L.","Castanhola","Combretaceae","Árvore","Naturalizada","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Ipomoea spp.","Salsa","Convolvulaceae","Liana/volúvel/trepadeira","Nativa","-","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Cnidoscolus urens (L.) Arthur","Urtiga","Euphorbiaceae","Arbusto, Erva, Subarbusto","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Cnidoscolus quercifolius Pohl","Faveleira","Euphorbiaceae","Arbusto, Árvore","Nativa","Sim","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Croton blanchetianus Baill.","Marmeleiro","Euphorbiaceae","Arbusto, Árvore","Nativa","Sim","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Croton heliotropiifolius Kunth","Velame","Euphorbiaceae","Arbusto, Subarbusto","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Euphorbia sp.","Aveloz","Euphorbiaceae","Arbusto, Subarbusto","Naturalizada","Não","Não consta","Não consta","Não consta","Não consta"],["Jatropha mollissima (Pohl) Baill.","Pinhão","Euphorbiaceae","Arbusto, Árvore","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Manihot esculenta Crantz","Macaxeira","Euphorbiaceae","Arbusto","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Manihot pseudoglaziovii Pax & K.Hoffm.","Maniçoba","Euphorbiaceae","Arbusto, Árvore","Nativa","Não","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Sapium glandulosum (L.) Morong","Burra leiteira","Euphorbiaceae","Arbusto, Árvore","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Anadenanthera colubrina (Vell.) Brenan","Angico","Fabaceae","Arbusto, Árvore","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Bauhinia cheilantha (Bong.) Steud.","Mororó","Fabaceae","Arbusto, Árvore","Nativa","Não","LC - Pouco Preocupante","Não consta","Não consta","Não consta"],["Cenostigma nordestinum Gagnon & G.P.Lewis","Catingueira","Fabaceae","Arbusto, Árvore","Nativa","Sim","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Centrosema brasilianum (L.) Benth. var. brasilianum","","Fabaceae","Liana/volúvel/trepadeira","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Erythrina velutina Willd.","Mulungu","Fabaceae","Árvore","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Libidibia ferrea (Mart. ex Tul.) L.P.Queiroz","Jucá","Fabaceae","Árvore","Nativa","Sim","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Melanoxylon brauna Schott","Braúna","Fabaceae","Árvore","Nativa","Sim","VU- Vúlneravel","Não consta","Não consta","Não consta"],["Mimosa caesalpiniifolia Benth.","Sabiá","Fabaceae","Arbusto, Árvore","Nativa","Sim","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Mimosa ophthalmocentra Mart. ex Benth.","Jurema de imbira","Fabaceae","Arbusto, Árvore","Nativa","Sim","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Mimosa tenuiflora (Willd.) Poir.","Jurema preta","Fabaceae","Arbusto, Árvore, Subarbusto","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Piptadenia retusa (Jacq.) P.G.Ribeiro, Seigler & Ebinger","Jurema branca","Fabaceae","Arbusto, Árvore","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Pithecellobium diversifolium Benth.","Brinco-de-saium","Fabaceae","Arbusto, Árvore","Nativa","Sim","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Pityrocarpa moniliformis (Benth.) Luckow & R.W.Jobson","Catanduva","Fabaceae","Arbusto, Árvore","Nativa","Sim","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Prosopis juliflora (Sw.) DC.","Algaroba","Fabaceae","Árvore","Naturalizada","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Senegalia polyphylla (DC.) Britton & Rose","Espinheiro-branco","Fabaceae","Arbusto, Árvore","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Senna obtusifolia (L.) H.S.Irwin & Barneby","Mata pasto","Fabaceae","Erva, Subarbusto","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Trischidium molle (Benth.) H.E.Ireland","Brinquinho","Fabaceae","Arbusto, Árvore","Nativa","Não","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Vigna unguiculata (L.) Walp.","Feijão","Fabaceae","Liana/volúvel/trepadeira","Cultivada","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Strychnos parvifolia A.DC.","Capitãozinho","Loganiaceae","Arbusto/Liana/volúvel/trepadeira","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Malpighia emarginata DC.","Acerola","Malpighiaceae","Árvore","Cultivada","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Herissantia tiubae (K.Schum.) Brizicky","Mela bode","Malvaceae","Arbusto, Erva, Subarbusto","Nativa","Sim","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Pavonia cancellata (L.) Cav.","","Malvaceae","Erva","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Pseudobombax marginatum (A.St.-Hil., Juss. & Cambess.) A.Robyns","Imbiratanha","Malvaceae","Árvore","Nativa","Não","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Sida ciliaris L.","","Malvaceae","Subarbusto","Nativa","Não identificado","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Sida cordifolia L.","","Malvaceae","Erva, Subarbusto","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Sida galheirensis Ulbr.","","Malvaceae","Subarbusto","Nativa","Sim","LC - Pouco Preocupante","Não consta","Não consta","Não consta"],["Waltheria indica L.","Malva-rasteira","Malvaceae","Erva, Subarbusto","Nativa","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Azadirachta indica A.Juss.","Nim","Meliaceae","Árvore","Cultivada","Não","NE- Não Avaliada","LC - Pouco Preocupante","Não consta","Não consta"],["Campomanesia aromatica (Aubl.) Griseb.","Guabiraba-de-rama","Myrtaceae","Árvore","Nativa","Não","LC - Pouco Preocupante","VU- Vúlneravel","Não consta","Não consta"],["Guapira laxa (Netto) Furlan","João-mole","Nyctaginaceae","Arbusto, Árvore","Nativa","Sim","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Argemone mexicana L.","Cardo-santo","Papaveraceae","Erva","Naturalizada","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Stemodia maritima L.","","Plantaginaceae","Erva","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Cenchrus purpureus (Schumach.) Morrone","Capim-elefante","Poaceae","Erva","Naturalizada","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Zea mays L.","Milho","Poaceae","Erva","Cultivada","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Sarcomphalus joazeiro (Mart.) Hauenschild","Juazeiro","Rhamnaceae","Árvore","Nativa","Não","LC - Pouco Preocupante","Não consta","Não consta","Não consta"],["Borreria verticillata (L.) G.Mey.","Vassourinha-de-botão","Rubiaceae","Erva, Subarbusto","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Richardia grandiflora (Cham. & Schltdl.) Steud.","","Rubiaceae","Erva, Subarbusto","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Cardiospermum corindum L.","Cipó-de-vaqueiro","Sapindaceae","Liana/volúvel/trepadeira","Nativa","Não","LC - Pouco Preocupante","Não consta","Não consta","Não consta"],["Serjania glabrata Kunth","","Sapindaceae","Liana/volúvel/trepadeira","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"],["Sideroxylon obtusifolium (Roem. & Schult.) T.D.Penn.","Quixabeira","Sapotaceae","Arbusto, Árvore","Nativa","Não","LC - Pouco Preocupante","LC - Pouco Preocupante","Não consta","Não consta"],["Ximenia americana L.","Ameixa","Ximeniaceae","Arbusto, Árvore","Nativa","Não","NE- Não Avaliada","Não consta","Não consta","Não consta"]];
+const SP_FIELDS = ["cient","popular","familia","habito","origem","endemica","cnc","iucn","mma443","mma148"];
+const baseSpecies = () => BASE_SPECIES_RAW.map(r => { const o = { id: uid() }; SP_FIELDS.forEach((f,i) => o[f] = r[i] || ""); return o; });
+/* chave = gênero + epíteto (+ var./subsp.), para casar nomes que diferem só na autoria */
+const normName = c => { const w = String(c || "").toLowerCase().replace(/\s+/g, " ").trim().split(" ");
+  let k = w.slice(0, 2).join(" "); const i = w.findIndex((x, j) => j > 1 && /^(var\.|subsp\.|f\.)$/.test(x)); if (i > 1 && w[i+1]) k += " " + w[i] + " " + w[i+1]; return k; };
+const isWoody = s => !s.habito || /árvore|arvore|arbusto|palmeira/i.test(s.habito);
+function threat(s){
+  const out = [];
+  [["CNCFlora","cnc"],["IUCN","iucn"],["MMA 443/2014","mma443"],["MMA 148/2022","mma148"]].forEach(([lab,f]) => { const m = String(s[f]||"").match(/\b(CR|EN|VU)\b/); if (m) out.push(`${lab} ${m[1]}`); });
+  return out.join(" · ");
+}
+function mergeSpecies(P, list){
+  let added = 0, filled = 0;
+  list.forEach(n => {
+    const cur = P.species.find(x => normName(x.cient) === normName(n.cient));
+    if (!cur) { P.species.push({ ...n, id: uid() }); added++; return; }
+    let ch = false; SP_FIELDS.forEach(f => { if (!cur[f] && n[f]) { cur[f] = n[f]; ch = true; } }); if (ch) filled++;
+  });
+  return { added, filled };
+}
+function parseSpeciesSheet(buf){
+  const wb = XLSX.read(buf, { type: "array" });
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+  const hi = rows.findIndex(r => r.some(c => /nome\s*cient/i.test(String(c))));
+  if (hi < 0) throw new Error("coluna NOME CIENTÍFICO não encontrada");
+  const H = rows[hi].map(c => String(c).toUpperCase());
+  const col = re => H.findIndex(h => re.test(h));
+  const ix = { cient: col(/CIENT/), popular: col(/POPULAR/), familia: col(/FAM/), habito: col(/H[ÁA]BITO/), origem: col(/ORIGEM/),
+               endemica: col(/ENDEM/), cnc: col(/CNC/), iucn: col(/IUCN/), mma443: col(/443/), mma148: col(/148/) };
+  const cl = v => { const t = String(v ?? "").replace(/\s+/g, " ").trim(); return (t === "-" || t === "–") ? "" : t; };
+  return rows.slice(hi + 1).map(r => { const o = {}; SP_FIELDS.forEach(f => o[f] = ix[f] >= 0 ? cl(r[ix[f]]) : ""); return o; }).filter(o => o.cient);
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+let S = { projects: [], lastBackup: null };
+let storageOk = true;
+function load(){
+  try { const raw = localStorage.getItem(KEY); if (raw) S = JSON.parse(raw); }
+  catch(e){ storageOk = false; }
+  if (!S.projects) S.projects = [];
+}
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; }
+  catch(e){ storageOk = false; toast("Não foi possível salvar no aparelho. Faça um backup agora."); }
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+
+/* ===================== utilitários ===================== */
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => { if (v === null || v === undefined) return null; const s = String(v).trim().replace(",", "."); if (s === "") return null; const n = Number(s); return isFinite(n) ? n : null; };
+const fmt = (n, d=2) => (n === null || n === undefined || !isFinite(n)) ? "–" : n.toLocaleString("pt-BR", {minimumFractionDigits:d, maximumFractionDigits:d});
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const ICON = {
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>'
+};
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 2200); }
+
+/* DAP e área basal – mesmas regras da planilha-modelo */
+function treeCalc(t, capMin){
+  const daps = t.caps.map(c => num(c)).map(c => (c !== null && c >= capMin) ? c / Math.PI : 0);
+  const deq = Math.sqrt(daps.reduce((a, d) => a + d*d, 0));
+  const ab = Math.PI * deq * deq / 40000;
+  return { daps, deq, ab };
+}
+function plotStats(P, plot){
+  const trees = P.trees.filter(t => t.plotId === plot.id);
+  let ab = 0, fustes = 0, vol = 0;
+  trees.forEach(t => { const c = treeCalc(t, P.capMin); ab += c.ab; fustes += t.caps.filter(x => num(x) !== null).length; if (P.fForma) vol += c.ab * (num(t.h) || 0) * P.fForma; });
+  const ha = P.areaParc / 10000;
+  return { n: trees.length, fustes, abHa: ab / ha, volHa: P.fForma ? vol / ha : null, trees };
+}
+
+/* GPS → UTM (SIRGAS 2000 / GRS80) */
+function toUTM(lat, lon, zoneOpt){
+  const a = 6378137, f = 1/298.257222101, k0 = 0.9996, e2 = f*(2-f), ep2 = e2/(1-e2);
+  const zone = (zoneOpt && zoneOpt !== "auto") ? parseInt(zoneOpt, 10) : Math.floor((lon + 180) / 6) + 1, lon0 = ((zone - 1) * 6 - 180 + 3) * Math.PI/180;
+  const phi = lat*Math.PI/180, lam = lon*Math.PI/180;
+  const N = a/Math.sqrt(1 - e2*Math.sin(phi)**2), T = Math.tan(phi)**2, C = ep2*Math.cos(phi)**2, A = Math.cos(phi)*(lam - lon0);
+  const M = a*((1 - e2/4 - 3*e2**2/64 - 5*e2**3/256)*phi - (3*e2/8 + 3*e2**2/32 + 45*e2**3/1024)*Math.sin(2*phi)
+          + (15*e2**2/256 + 45*e2**3/1024)*Math.sin(4*phi) - (35*e2**3/3072)*Math.sin(6*phi));
+  const E = k0*N*(A + (1 - T + C)*A**3/6 + (5 - 18*T + T*T + 72*C - 58*ep2)*A**5/120) + 500000;
+  let Nn = k0*(M + N*Math.tan(phi)*(A*A/2 + (5 - T + 9*C + 4*C*C)*A**4/24 + (61 - 58*T + T*T + 600*C - 330*ep2)*A**6/720));
+  if (lat < 0) Nn += 10000000;
+  return { E, N: Nn, zone: zone + (lat < 0 ? "S" : "N") };
+}
+
+/* ===================== navegação ===================== */
+let route = { name: "home" };
+function go(r){ route = r; render(); window.scrollTo(0, 0); if (r.name !== "home") pushNav(); }
+function proj(){ return S.projects.find(p => p.id === route.pid); }
+
+function bar(title, sub, back, extra=""){
+  return `<header class="bar">${back ? `<button class="iconbtn" id="bk" aria-label="Voltar">${ICON.back}</button>` : `<span style="width:8px"></span>`}
+    <h1>${esc(title)}${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</h1>${extra}</header>`;
+}
+
+function render(){
+  const app = $("#app");
+  if (route.name === "home") app.innerHTML = viewHome();
+  else if (route.name === "proj") app.innerHTML = viewProj();
+  else if (route.name === "plot") app.innerHTML = viewPlot();
+  wire();
+}
+
+/* ---------- Início: levantamentos ---------- */
+function viewHome(){
+  const list = S.projects.slice().sort((a,b) => (b.updated||"").localeCompare(a.updated||""));
+  const backupInfo = S.lastBackup ? `Último backup: ${new Date(S.lastBackup).toLocaleString("pt-BR")}` : "Nenhum backup feito ainda";
+  return bar("Inventário de Campo", "RAF · Caatinga", false) + `<main>
+    ${storageOk ? "" : `<div class="alert bad">O armazenamento do aparelho está indisponível. Os dados não serão guardados: abra o app instalado (não em aba anônima).</div>`}
+    ${list.length ? list.map(p => {
+      const n = p.trees.length, np = p.plots.length;
+      return `<button class="card" data-open="${p.id}">
+        <div class="spread"><b style="font-size:17px">${esc(p.nome)}</b><span class="pill">${esc(p.data || "")}</span></div>
+        <div class="muted">${esc(p.municipio || "Município não informado")}</div>
+        <div class="row"><span class="pill ok">${np} parcela${np===1?"":"s"}</span><span class="pill ok">${n} indivíduo${n===1?"":"s"}</span></div>
+      </button>`; }).join("") :
+      `<div class="card empty"><b>Nenhum levantamento ainda</b>Toque em “Novo levantamento” para cadastrar a área, a parcela e as espécies.</div>`}
+    <div class="card"><div class="k">Segurança dos dados</div><div class="muted">${esc(backupInfo)}. Os dados ficam só neste aparelho; faça backup ao fim de cada dia.</div>
+      <div class="row"><button class="btn ghost" id="bkAll">Fazer backup (.json)</button><button class="btn ghost" id="restore">Restaurar backup</button></div>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden></div>
+  </main><button class="btn primary fab" id="newProj">+ Novo levantamento</button>`;
+}
+
+/* ---------- Levantamento ---------- */
+function viewProj(){
+  const P = proj(); if (!P) { route = {name:"home"}; return viewHome(); }
+  const tab = route.tab || "plots";
+  const tabs = `<div class="tabs" role="tablist">
+    ${[["plots","Parcelas"],["species","Espécies"],["export","Exportar"]].map(([k,l]) => `<button role="tab" data-tab="${k}" aria-selected="${tab===k}">${l}</button>`).join("")}</div>`;
+  let body = "", fab = "";
+  if (tab === "plots"){
+    const plots = P.plots.slice().sort((a,b) => a.num - b.num);
+    body = plots.length ? plots.map(pl => { const s = plotStats(P, pl);
+      return `<button class="card" data-plot="${pl.id}">
+        <div class="spread"><b style="font-size:18px">Parcela ${pl.num}</b><span class="pill ${pl.lat!=null?"ok":"warn"}">${pl.lat!=null?"GPS ok":"sem GPS"}</span></div>
+        <div class="stats"><div class="stat"><b>${s.n}</b><span>indivíduos</span></div><div class="stat"><b>${s.fustes}</b><span>fustes</span></div><div class="stat"><b>${fmt(s.abHa,2)}</b><span>AB m²/ha</span></div></div>
+      </button>`; }).join("") : `<div class="card empty"><b>Nenhuma parcela</b>Toque em “Nova parcela”. O número é sugerido em sequência.</div>`;
+    fab = `<button class="btn primary fab" id="newPlot">+ Nova parcela</button>`;
+  } else if (tab === "species"){
+    const sp = P.species.slice().sort((a,b) => a.cient.localeCompare(b.cient));
+    body = `<div class="card"><div class="k">Base de espécies</div>
+        <div class="muted">${P.species.length} espécies neste levantamento. Complete com a base ${esc(BASE_NAME)} (${BASE_SPECIES_RAW.length}) ou importe uma lista .xlsx no mesmo formato (FAMÍLIA, NOME CIENTÍFICO, NOME POPULAR, HÁBITO…). Nada é apagado: só entram as que faltam.</div>
+        <div class="row"><button class="btn ghost" id="spBase">Completar com a base</button><button class="btn ghost" id="spImport">Importar lista (.xlsx)</button></div>
+        <input type="file" id="spFile" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
+      <div class="note">Nome científico com autor, como vai para o RAF. Espécies com indivíduos lançados não podem ser apagadas.</div>` +
+      sp.map(s => { const n = P.trees.filter(t => t.spId === s.id).length; const th = threat(s);
+        return `<button class="card" data-sp="${s.id}"><div class="spread"><span class="sci">${esc(s.cient)}</span><span class="pill">${n}</span></div>
+          <div class="muted">${esc(s.popular || "–")} · ${esc(s.familia)}${s.habito ? ` · ${esc(s.habito)}` : ""}</div>
+          ${th ? `<div><span class="pill bad">Ameaçada: ${esc(th)}</span></div>` : ""}</button>`; }).join("");
+    fab = `<button class="btn primary fab" id="newSp">+ Nova espécie</button>`;
+  } else {
+    body = viewExport(P);
+  }
+  return bar(P.nome, P.municipio, true, `<button class="iconbtn" id="editProj" aria-label="Editar levantamento">${ICON.edit}</button>`) +
+    `<main>${tabs}${body}</main>${fab}`;
+}
+
+function viewExport(P){
+  const plots = P.plots.slice().sort((a,b) => a.num - b.num);
+  const tot = plots.reduce((acc, pl) => { const s = plotStats(P, pl); acc.n += s.n; acc.f += s.fustes; return acc; }, {n:0, f:0});
+  const issues = checkAll(P);
+  const rows = plots.map(pl => { const s = plotStats(P, pl);
+    return `<tr><td>${pl.num}</td><td>${s.n}</td><td>${s.fustes}</td><td>${fmt(s.abHa,3)}</td><td>${s.volHa==null?"–":fmt(s.volHa,3)}</td></tr>`; }).join("");
+  const canShare = !!(navigator.canShare && window.File);
+  return `<div class="card"><div class="k">Resumo</div>
+      <div class="stats"><div class="stat"><b>${plots.length}</b><span>parcelas</span></div><div class="stat"><b>${tot.n}</b><span>indivíduos</span></div><div class="stat"><b>${tot.f}</b><span>fustes</span></div></div>
+      ${issues.length ? `<div class="alerts">${issues.slice(0,6).map(i => `<div class="alert">${esc(i)}</div>`).join("")}${issues.length>6?`<div class="note">+ ${issues.length-6} outros avisos (ver aba ALERTAS do Excel)</div>`:""}</div>` : `<span class="pill ok">Sem pendências de preenchimento</span>`}
+    </div>
+    ${plots.length ? `<div class="tablewrap"><table><thead><tr><th>Parcela</th><th>Ind.</th><th>Fustes</th><th>AB m²/ha</th><th>V m³/ha</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
+    <div class="card"><div class="k">Exportar planilha</div>
+      <div class="muted">Gera um .xlsx com a aba <b>COLAR_NO_MODELO</b> (mesmas colunas da Planilha de Campo do modelo), a tabela completa, as parcelas com coordenadas UTM, as espécies e os alertas.</div>
+      <button class="btn primary block" id="xlsx">Baixar Excel (.xlsx)</button>
+      ${canShare ? `<button class="btn ghost block" id="xlsxShare">Enviar Excel (WhatsApp, e-mail…)</button>` : ""}
+      <div class="note">No modelo: copie as colunas A a S (a partir da linha 2) da aba COLAR_NO_MODELO, clique em A2 da Planilha de Campo e use <b>Colar especial → Valores + Ignorar células em branco</b>. Assim as fórmulas do modelo ficam intactas.</div>
+    </div>
+    <div class="card"><div class="k">Backup deste levantamento</div>
+      <button class="btn ghost block" id="bkOne">Baixar backup (.json)</button>
+      <button class="btn danger block" id="delProj">Apagar levantamento</button></div>`;
+}
+
+/* ---------- Parcela ---------- */
+function viewPlot(){
+  const P = proj(); const pl = P && P.plots.find(x => x.id === route.plid);
+  if (!pl) { route = {name:"proj", pid: route.pid}; return viewProj(); }
+  const s = plotStats(P, pl);
+  const trees = s.trees.slice().sort((a,b) => b.num - a.num);
+  const spOf = id => P.species.find(x => x.id === id);
+  const utm = pl.lat != null ? toUTM(pl.lat, pl.lon, P.utmZone) : null;
+  return bar(`Parcela ${pl.num}`, P.nome, true, `<button class="iconbtn" id="editPlot" aria-label="Editar parcela">${ICON.edit}</button>`) + `<main>
+    <div class="card"><div class="stats"><div class="stat"><b>${s.n}</b><span>indivíduos</span></div><div class="stat"><b>${s.fustes}</b><span>fustes</span></div><div class="stat"><b>${fmt(s.abHa,2)}</b><span>AB m²/ha</span></div></div>
+      <div class="muted num">${utm ? `UTM ${utm.zone}  E ${fmt(utm.E,1)}  N ${fmt(utm.N,1)}${pl.acc != null ? `  ±${fmt(pl.acc,0)} m` : ""}` : "Sem coordenada: toque no lápis para capturar o GPS"}</div></div>
+    ${trees.length ? trees.map(t => { const c = treeCalc(t, P.capMin); const sp = spOf(t.spId); const nf = t.caps.filter(x => num(x)!==null).length;
+      const warn = treeIssues(P, t).length;
+      return `<button class="card tree" data-tree="${t.id}"><span class="n">${t.num}</span>
+        <span style="min-width:0"><b>${esc(sp ? sp.popular : "?")}</b><br><span class="muted sci">${esc(sp ? sp.cient : "Espécie não cadastrada")}</span></span>
+        <span class="meta num">H ${fmt(num(t.h),1)} m<br>${nf} fuste${nf===1?"":"s"} · ${fmt(c.deq,1)} cm${warn?`<br><span class="pill warn">${warn} aviso${warn>1?"s":""}</span>`:""}</span></button>`; }).join("")
+      : `<div class="card empty"><b>Nenhum indivíduo nesta parcela</b>Toque em “Novo indivíduo”. A numeração da árvore segue sozinha.</div>`}
+  </main><button class="btn primary fab" id="newTree">+ Novo indivíduo</button>`;
+}
+
+/* ===================== validação ===================== */
+function treeIssues(P, t){
+  const out = [];
+  if (!t.spId || !P.species.find(s => s.id === t.spId)) out.push("Sem espécie");
+  const h = num(t.h);
+  if (h === null) out.push("Sem altura"); else if (h < 1 || h > 20) out.push("Altura fora de 1–20 m");
+  const caps = t.caps.map(num);
+  if (caps[0] === null) out.push("Sem CAP1");
+  caps.forEach((c,i) => { if (c !== null && c < P.capMin) out.push(`CAP${i+1} = ${fmt(c,1)} cm abaixo do mínimo (${P.capMin} cm): fuste excluído do cálculo`);
+                          if (c !== null && c > 300) out.push(`CAP${i+1} = ${fmt(c,1)} cm muito alto: conferir`); });
+  const dup = P.trees.filter(x => x.plotId === t.plotId && x.num === t.num && x.id !== t.id).length;
+  if (dup) out.push(`Nº de árvore ${t.num} repetido na parcela`);
+  return out;
+}
+function checkAll(P){
+  const out = [];
+  P.trees.forEach(t => { const pl = P.plots.find(p => p.id === t.plotId); treeIssues(P, t).forEach(i => out.push(`Parcela ${pl?pl.num:"?"} · árvore ${t.num}: ${i}`)); });
+  P.plots.forEach(pl => { if (pl.lat == null) out.push(`Parcela ${pl.num}: sem coordenada`); if (!P.trees.some(t => t.plotId === pl.id)) out.push(`Parcela ${pl.num}: sem indivíduos lançados`); });
+  return out;
+}
+
+/* ===================== formulários (tela cheia) ===================== */
+function sheet(title, inner, actions){
+  $("#layer").innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <header class="bar"><button class="iconbtn" id="shClose" aria-label="Fechar">${ICON.close}</button><h1>${esc(title)}</h1></header>
+    <form class="form" id="shForm" novalidate>${inner}</form><div class="actions">${actions}</div></div>`;
+  $("#shClose").onclick = closeSheet;
+  if (!sheet.nested) pushNav();
+  $("#shForm").addEventListener("submit", e => e.preventDefault());
+}
+function closeSheet(){ $("#layer").innerHTML = ""; }
+function confirmBox(msg, okLabel, onOk){
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="card" role="alertdialog"><b>${esc(msg)}</b><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x>Cancelar</button><button class="btn danger" data-ok>${esc(okLabel)}</button></div></div>`;
+  document.body.appendChild(m);
+  m.querySelector("[data-x]").onclick = () => m.remove();
+  m.querySelector("[data-ok]").onclick = () => { m.remove(); onOk(); };
+}
+const fld = (id, label, val, attrs="") => `<div class="field"><label for="${id}">${label}</label><input id="${id}" value="${esc(val ?? "")}" ${attrs}></div>`;
+
+/* --- levantamento --- */
+function formProj(P){
+  const isNew = !P;
+  P = P || { nome:"", municipio:"", rt:"", data:today(), areaSup:"", areaParc:400, capMin:6, fForma:"", fEmp:"", utmZone:"25" };
+  const zsel = P.utmZone || "25";
+  const others = S.projects.filter(x => x.id !== P.id);
+  sheet(isNew ? "Novo levantamento" : "Editar levantamento", `
+    ${fld("pNome","Nome do levantamento / área",P.nome,'placeholder="Ex.: Sondagens – Acesso BR-226"')}
+    ${fld("pMun","Município / UF",P.municipio,'placeholder="Ex.: Currais Novos/RN"')}
+    <div class="grid2">${fld("pData","Data",P.data,'type="date"')}${fld("pRt","Equipe / responsável",P.rt)}</div>
+    <div class="grid2">${fld("pArea","Área de supressão (ha)",P.areaSup,'inputmode="decimal"')}${fld("pParc","Área da parcela (m²)",P.areaParc,'inputmode="decimal"')}</div>
+    <div class="grid2">${fld("pCap","CAP mínimo por fuste (cm)",P.capMin,'inputmode="decimal"')}${fld("pFf","Fator de forma (opcional)",P.fForma,'inputmode="decimal" placeholder="Ex.: 0,9"')}</div>
+    ${isNew && others.length ? `<div class="field"><label for="pCopy">Lista de espécies</label><select id="pCopy"><option value="">Base ${BASE_NAME} (${BASE_SPECIES_RAW.length} espécies)</option>${others.map(o => `<option value="${o.id}">Copiar de: ${esc(o.nome)}</option>`).join("")}</select></div>` : ""}
+    <div class="field"><label for="pZone">Fuso UTM (SIRGAS 2000)</label><select id="pZone">
+      <option value="25"${zsel==="25"?" selected":""}>25S fixo – EPSG:31985 (padrão RN)</option>
+      <option value="24"${zsel==="24"?" selected":""}>24S fixo – EPSG:31984 (oeste do RN)</option>
+      <option value="auto"${zsel==="auto"?" selected":""}>Automático pelo ponto</option></select></div>
+    <div class="note">O fator de forma serve só para a prévia de volume no app. O cálculo oficial é feito na planilha-modelo.</div>`,
+    `<button class="btn primary" id="pSave">${isNew ? "Criar" : "Salvar"}</button>`);
+  $("#pSave").onclick = () => {
+    const nome = $("#pNome").value.trim(); if (!nome) { toast("Informe o nome do levantamento"); $("#pNome").focus(); return; }
+    const areaParc = num($("#pParc").value), capMin = num($("#pCap").value);
+    if (!areaParc || areaParc <= 0) { toast("Área da parcela inválida"); return; }
+    if (capMin === null || capMin < 0) { toast("CAP mínimo inválido"); return; }
+    const data = { nome, municipio: $("#pMun").value.trim(), data: $("#pData").value, rt: $("#pRt").value.trim(),
+      areaSup: num($("#pArea").value), areaParc, capMin, fForma: num($("#pFf").value), utmZone: $("#pZone").value, updated: new Date().toISOString() };
+    if (isNew){
+      const src = $("#pCopy") && $("#pCopy").value ? S.projects.find(x => x.id === $("#pCopy").value) : null;
+      const species = src ? src.species.map(s => ({...s, id: uid()})) : baseSpecies();
+      const np = { id: uid(), ...data, species, plots: [], trees: [], created: new Date().toISOString() };
+      S.projects.push(np); save(); closeSheet(); go({name:"proj", pid: np.id});
+    } else { Object.assign(P, data); save(); closeSheet(); render(); toast("Levantamento salvo"); }
+  };
+}
+
+/* --- parcela --- */
+function formPlot(pl){
+  const P = proj(); const isNew = !pl;
+  const next = P.plots.reduce((m, x) => Math.max(m, x.num), 0) + 1;
+  pl = pl || { num: next, lat: null, lon: null, acc: null, decl: "", obs: "" };
+  let gps = { lat: pl.lat, lon: pl.lon, acc: pl.acc };
+  const gpsTxt = () => { if (gps.lat == null) return "Sem coordenada"; const u = toUTM(gps.lat, gps.lon, P.utmZone);
+    return `UTM ${u.zone} · E ${fmt(u.E,1)} · N ${fmt(u.N,1)}${gps.acc != null ? ` · precisão ±${fmt(gps.acc,0)} m` : ""}`; };
+  sheet(isNew ? "Nova parcela" : `Editar parcela ${pl.num}`, `
+    ${fld("plNum","Número da parcela",pl.num,'inputmode="numeric"')}
+    <div class="card"><div class="k">Coordenada (centro ou vértice padrão)</div><div class="num" id="gpsOut">${esc(gpsTxt())}</div>
+      <button type="button" class="btn ghost" id="gpsBtn">Capturar GPS</button>
+      <div class="note">Funciona sem internet. Espere a precisão baixar para menos de 10 m antes de salvar. Sistema: SIRGAS 2000 / UTM.</div>
+      <div class="grid2">${fld("plLat","Latitude (graus decimais)",pl.lat ?? "",'inputmode="decimal" placeholder="-6.2601"')}${fld("plLon","Longitude (graus decimais)",pl.lon ?? "",'inputmode="decimal" placeholder="-36.5150"')}</div></div>
+    ${fld("plDecl","Declividade (graus, opcional)",pl.decl,'inputmode="decimal"')}
+    <div class="field"><label for="plObs">Observações</label><textarea id="plObs" rows="3">${esc(pl.obs)}</textarea></div>`,
+    (isNew ? "" : `<button class="btn danger" id="plDel">Apagar</button>`) + `<button class="btn primary" id="plSave">Salvar parcela</button>`);
+  let watch = null;
+  const stopWatch = () => { if (watch !== null && navigator.geolocation) navigator.geolocation.clearWatch(watch); watch = null; };
+  $("#shClose").onclick = () => { stopWatch(); closeSheet(); };
+  $("#gpsBtn").onclick = () => {
+    if (!navigator.geolocation) { toast("GPS indisponível neste navegador"); return; }
+    if (watch !== null) { stopWatch(); $("#gpsBtn").textContent = "Capturar GPS"; return; }
+    $("#gpsOut").textContent = "Buscando satélites…"; $("#gpsBtn").textContent = "Parar e usar esta leitura";
+    try {
+      watch = navigator.geolocation.watchPosition(p => {
+        gps = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
+        $("#plLat").value = gps.lat.toFixed(7); $("#plLon").value = gps.lon.toFixed(7); $("#gpsOut").textContent = gpsTxt();
+      }, err => { stopWatch(); $("#gpsBtn").textContent = "Capturar GPS"; $("#gpsOut").textContent = "GPS não autorizado ou sem sinal. Digite a coordenada abaixo."; },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
+    } catch(e){ $("#gpsOut").textContent = "GPS bloqueado neste ambiente. Digite a coordenada abaixo."; }
+  };
+  const syncManual = () => { const la = num($("#plLat").value), lo = num($("#plLon").value);
+    if (la !== null && lo !== null && Math.abs(la) <= 90 && Math.abs(lo) <= 180) { gps = { lat: la, lon: lo, acc: gps.acc }; $("#gpsOut").textContent = gpsTxt(); } };
+  $("#plLat").oninput = syncManual; $("#plLon").oninput = syncManual;
+  $("#plSave").onclick = () => {
+    stopWatch();
+    const n = parseInt($("#plNum").value, 10);
+    if (!n || n < 1) { toast("Número de parcela inválido"); return; }
+    if (P.plots.some(x => x.num === n && x.id !== pl.id)) { toast(`Já existe a parcela ${n}`); return; }
+    syncManual();
+    const data = { num: n, lat: gps.lat, lon: gps.lon, acc: gps.acc, decl: num($("#plDecl").value) ?? "", obs: $("#plObs").value.trim() };
+    if (isNew) { const np = { id: uid(), ...data, created: new Date().toISOString() }; P.plots.push(np); touch(P); closeSheet(); go({name:"plot", pid:P.id, plid:np.id}); }
+    else { Object.assign(pl, data); touch(P); closeSheet(); render(); toast("Parcela salva"); }
+  };
+  if (!isNew) $("#plDel").onclick = () => {
+    const n = P.trees.filter(t => t.plotId === pl.id).length;
+    confirmBox(`Apagar a parcela ${pl.num}${n ? ` e seus ${n} indivíduos` : ""}?`, "Apagar", () => {
+      stopWatch(); P.trees = P.trees.filter(t => t.plotId !== pl.id); P.plots = P.plots.filter(x => x.id !== pl.id); touch(P); closeSheet(); go({name:"proj", pid:P.id}); toast("Parcela apagada"); });
+  };
+}
+function touch(P){ P.updated = new Date().toISOString(); save(); }
+
+/* --- espécie --- */
+function formSp(sp, onDone){
+  const P = proj(); const isNew = !sp;
+  sp = sp || { cient:"", popular:"", familia:"" };
+  const inner = `${fld("spC","Nome científico com autor",sp.cient,'autocapitalize="sentences" placeholder="Ex.: Mimosa tenuiflora (Willd.) Poir."')}
+    ${fld("spP","Nome popular",sp.popular)}${fld("spF","Família",sp.familia,'autocapitalize="words"')}
+    <div class="grid2">${fld("spH","Hábito",sp.habito,'placeholder="Árvore, Arbusto…"')}${fld("spO","Origem",sp.origem,'placeholder="Nativa, Cultivada…"')}</div>
+    <div class="grid2">${fld("spCnc","CNCFlora",sp.cnc,'placeholder="Ex.: VU"')}${fld("spMma","Portaria MMA 148/2022",sp.mma148,'placeholder="Ex.: EN"')}</div>
+    <div class="note">Use “Indeterminada 1”, “Indeterminada 2”… para morfoespécies e colete material.</div>`;
+  const used = !isNew && P.trees.some(t => t.spId === sp.id);
+  const html = (isNew || used ? "" : `<button class="btn danger" id="spDel">Apagar</button>`) + `<button class="btn primary" id="spSave">Salvar espécie</button>`;
+  // quando chamado de dentro do formulário de indivíduo, abre em modal por cima
+  const prevLayer = onDone ? $("#layer").innerHTML : null;
+  const formState = onDone ? snapshotTreeForm() : null;
+  sheet(isNew ? "Nova espécie" : "Editar espécie", inner, html);
+  const back = () => { if (onDone) { $("#layer").innerHTML = prevLayer; onDone(null, formState); } else closeSheet(); };
+  $("#shClose").onclick = back;
+  $("#spSave").onclick = () => {
+    const cient = $("#spC").value.trim().replace(/\s+/g, " ");
+    if (!cient) { toast("Informe o nome científico"); return; }
+    if (P.species.some(x => x.cient.toLowerCase() === cient.toLowerCase() && x.id !== sp.id)) { toast("Espécie já cadastrada"); return; }
+    const data = { cient, popular: $("#spP").value.trim(), familia: $("#spF").value.trim(), habito: $("#spH").value.trim(), origem: $("#spO").value.trim(), cnc: $("#spCnc").value.trim(), mma148: $("#spMma").value.trim() };
+    let id = sp.id;
+    if (isNew) { id = uid(); P.species.push({ id, ...data }); } else Object.assign(sp, data);
+    touch(P);
+    if (onDone) { $("#layer").innerHTML = prevLayer; onDone(id, formState); } else { closeSheet(); render(); toast("Espécie salva"); }
+  };
+  if ($("#spDel")) $("#spDel").onclick = () => confirmBox(`Apagar ${sp.cient}?`, "Apagar", () => { P.species = P.species.filter(x => x.id !== sp.id); touch(P); closeSheet(); render(); });
+}
+
+/* --- indivíduo --- */
+let treeForm = null;   // estado do formulário aberto
+function recentSpecies(P){
+  const seen = []; P.trees.slice().sort((a,b) => (b.ts||"").localeCompare(a.ts||"")).forEach(t => { if (t.spId && !seen.includes(t.spId)) seen.push(t.spId); });
+  return seen.slice(0, 6).map(id => P.species.find(s => s.id === id)).filter(Boolean);
+}
+function formTree(t, restore){
+  const P = proj(); const pl = P.plots.find(x => x.id === route.plid);
+  const isNew = !t;
+  const next = P.trees.filter(x => x.plotId === pl.id).reduce((m, x) => Math.max(m, x.num), 0) + 1;
+  treeForm = restore || { id: t ? t.id : null, num: t ? t.num : next, spId: t ? t.spId : null, h: t ? t.h : "", caps: t ? t.caps.slice() : [""], obs: t ? t.obs : "", q: "" };
+  if (!treeForm.caps.length) treeForm.caps = [""];
+  const capsHtml = () => treeForm.caps.map((c,i) => `<div class="cap field" id="capw${i}"><label for="cap${i}">CAP${i+1} (cm)</label><input id="cap${i}" data-cap="${i}" inputmode="decimal" value="${esc(c)}" autocomplete="off"></div>`).join("");
+  sheet(isNew ? `Parcela ${pl.num} · novo indivíduo` : `Parcela ${pl.num} · árvore ${treeForm.num}`, `
+    <div class="grid2">${fld("tNum","Nº da árvore (plaqueta)",treeForm.num,'inputmode="numeric"')}
+      <div class="field"><label for="tH">Altura total (m)</label><div class="stepper"><button type="button" id="hMinus" aria-label="Menos 0,5 m">−</button><input id="tH" inputmode="decimal" value="${esc(treeForm.h)}" autocomplete="off"><button type="button" id="hPlus" aria-label="Mais 0,5 m">+</button></div></div></div>
+    <div class="field"><label for="spQ">Espécie</label>
+      <div class="chips" id="recent"></div>
+      <input id="spQ" placeholder="Buscar por nome popular ou científico" value="${esc(treeForm.q)}" autocomplete="off">
+      <div class="splist" id="spList" role="listbox" aria-label="Espécies"></div>
+      <button type="button" class="btn ghost" id="spNew">+ Cadastrar espécie nova</button></div>
+    <div class="field"><label>Fustes a 1,30 m (CAP mínimo ${fmt(P.capMin,1)} cm)</label><div class="caps" id="caps">${capsHtml()}</div>
+      <div class="row"><button type="button" class="btn ghost" id="capAdd">+ Fuste</button><button type="button" class="btn ghost" id="capDel">− Último fuste</button></div></div>
+    <div class="readout" id="readout"></div>
+    <div class="alerts" id="alerts"></div>
+    <div class="field"><label for="tObs">Observação</label><input id="tObs" value="${esc(treeForm.obs)}" autocomplete="off" placeholder="Ex.: morta em pé, rebrota, bifurcada…"></div>`,
+    (isNew ? "" : `<button class="btn danger" id="tDel" style="flex:0 0 auto">Apagar</button>`) +
+    `<button class="btn ghost" id="tSave">Salvar</button><button class="btn primary" id="tNext">${isNew ? "Salvar e próximo" : "Salvar e novo"}</button>`);
+
+  const drawSp = () => {
+    const q = treeForm.q.trim().toLowerCase();
+    const hidden = (!q && !treeForm.all) ? P.species.filter(s => !isWoody(s) && s.id !== treeForm.spId).length : 0;
+    const list = P.species.filter(s => q ? (s.cient.toLowerCase().includes(q) || (s.popular||"").toLowerCase().includes(q)) : (treeForm.all || isWoody(s) || s.id === treeForm.spId))
+                          .sort((a,b) => (a.popular || "~" + a.cient).localeCompare(b.popular || "~" + b.cient));
+    $("#spList").innerHTML = list.length ? list.map(s => `<button type="button" class="spopt" role="option" data-spid="${s.id}" aria-selected="${s.id===treeForm.spId}">
+      <b>${esc(s.popular || "–")}${threat(s) ? ` <span class="pill bad">ameaçada</span>` : ""}</b><small class="sci">${esc(s.cient)}</small><small>${esc(s.familia)}${s.habito ? " · " + esc(s.habito) : ""}</small></button>`).join("") + (hidden ? `<button type="button" class="spopt" id="spAll"><small>+ ${hidden} ervas, lianas e subarbustos ocultos – mostrar todas</small></button>` : "") : `<div class="note" style="padding:8px">Nenhuma espécie encontrada. Cadastre uma nova.</div>`;
+    if ($("#spAll")) $("#spAll").onclick = () => { treeForm.all = true; drawSp(); };
+    const rec = recentSpecies(P);
+    $("#recent").innerHTML = rec.map(s => `<button type="button" class="chip" data-spid="${s.id}" aria-pressed="${s.id===treeForm.spId}">${esc(s.popular || s.cient)}</button>`).join("");
+    document.querySelectorAll("[data-spid]").forEach(b => b.onclick = () => { treeForm.spId = b.dataset.spid; drawSp(); update(); });
+  };
+  const update = () => {
+    const tmp = { plotId: pl.id, id: treeForm.id, num: parseInt($("#tNum").value,10), spId: treeForm.spId, h: treeForm.h, caps: treeForm.caps };
+    const c = treeCalc(tmp, P.capMin);
+    const nf = treeForm.caps.filter(x => num(x) !== null).length;
+    $("#readout").innerHTML = `<span>${nf} fuste${nf===1?"":"s"}</span><span>DAP eq. <b>${fmt(c.deq,2)}</b> cm</span><span>AB <b>${fmt(c.ab,5)}</b> m²</span>`;
+    treeForm.caps.forEach((v,i) => { const n = num(v); $("#capw"+i).classList.toggle("warn", n !== null && (n < P.capMin || n > 300)); });
+    const iss = treeIssues(P, tmp);
+    const spSel = P.species.find(x => x.id === treeForm.spId); const th = spSel ? threat(spSel) : "";
+    $("#alerts").innerHTML = (th ? `<div class="alert bad">Espécie ameaçada (${esc(th)}): registre com atenção e confira no RAF.</div>` : "") + iss.map(i => `<div class="alert${/Sem /.test(i) ? "" : ""}">${esc(i)}</div>`).join("");
+  };
+  const wireCaps = () => document.querySelectorAll("[data-cap]").forEach(inp => {
+    inp.oninput = () => { treeForm.caps[+inp.dataset.cap] = inp.value; update(); };
+    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); const i = +inp.dataset.cap; const nx = $("#cap"+(i+1)); if (nx) nx.focus(); else $("#capAdd").click(); } };
+  });
+  $("#capAdd").onclick = () => { if (treeForm.caps.length >= 7) { toast("O modelo aceita até 7 fustes (CAP1–CAP7)"); return; }
+    treeForm.caps.push(""); $("#caps").innerHTML = capsHtml(); wireCaps(); update(); $("#cap"+(treeForm.caps.length-1)).focus(); };
+  $("#capDel").onclick = () => { if (treeForm.caps.length <= 1) return; treeForm.caps.pop(); $("#caps").innerHTML = capsHtml(); wireCaps(); update(); };
+  const stepH = d => { const v = num($("#tH").value) ?? 0; const n = Math.max(0, Math.round((v + d) * 10) / 10); $("#tH").value = String(n).replace(".", ","); treeForm.h = $("#tH").value; update(); };
+  $("#hMinus").onclick = () => stepH(-0.5); $("#hPlus").onclick = () => stepH(0.5);
+  $("#tH").oninput = () => { treeForm.h = $("#tH").value; update(); };
+  $("#tNum").oninput = () => { treeForm.num = $("#tNum").value; update(); };
+  $("#tObs").oninput = () => { treeForm.obs = $("#tObs").value; };
+  $("#spQ").oninput = () => { treeForm.q = $("#spQ").value; drawSp(); };
+  $("#spNew").onclick = () => formSp(null, (newId, st) => { formTree(t, st); if (newId) { treeForm.spId = newId; treeForm.q = ""; $("#spQ").value = ""; drawSp(); update(); } });
+  wireCaps(); drawSp(); update();
+
+  const commit = () => {
+    const n = parseInt($("#tNum").value, 10);
+    if (!n || n < 1) { toast("Informe o nº da árvore"); $("#tNum").focus(); return null; }
+    if (!treeForm.spId) { toast("Escolha a espécie"); $("#spQ").focus(); return null; }
+    if (num(treeForm.h) === null) { toast("Informe a altura"); $("#tH").focus(); return null; }
+    const caps = treeForm.caps.map(c => { const v = num(c); return v === null ? "" : v; });
+    while (caps.length > 1 && caps[caps.length-1] === "") caps.pop();
+    if (caps[0] === "") { toast("Informe o CAP1"); $("#cap0").focus(); return null; }
+    if (P.trees.some(x => x.plotId === pl.id && x.num === n && x.id !== treeForm.id)) { toast(`Árvore ${n} já existe nesta parcela`); $("#tNum").focus(); return null; }
+    const data = { num: n, spId: treeForm.spId, h: num(treeForm.h), caps, obs: treeForm.obs.trim(), ts: new Date().toISOString() };
+    if (treeForm.id) Object.assign(P.trees.find(x => x.id === treeForm.id), data);
+    else P.trees.push({ id: uid(), plotId: pl.id, ...data });
+    touch(P); return n;
+  };
+  $("#tSave").onclick = () => { const n = commit(); if (n) { closeSheet(); render(); toast(`Árvore ${n} salva`); } };
+  $("#tNext").onclick = () => { const n = commit(); if (n) { render(); toast(`Árvore ${n} salva`); formTree(null); $("#tH").focus(); } };
+  if ($("#tDel")) $("#tDel").onclick = () => confirmBox(`Apagar a árvore ${t.num}?`, "Apagar", () => { P.trees = P.trees.filter(x => x.id !== t.id); touch(P); closeSheet(); render(); toast("Árvore apagada"); });
+}
+function snapshotTreeForm(){ return treeForm ? JSON.parse(JSON.stringify(treeForm)) : null; }
+
+/* ===================== exportação ===================== */
+function buildWorkbook(P){
+  const plots = P.plots.slice().sort((a,b) => a.num - b.num);
+  const pnum = id => (P.plots.find(p => p.id === id) || {}).num;
+  const trees = P.trees.slice().sort((a,b) => (pnum(a.plotId) - pnum(b.plotId)) || (a.num - b.num));
+  const sp = id => P.species.find(s => s.id === id) || { cient:"", popular:"", familia:"" };
+  const head = ["PARCELA","NOME","NOME CIENTÍFICO","FAMÍLIA","ALTURA (m)"];
+  for (let k=1;k<=7;k++) head.push(`CAP${k} (cm)`, `DAP${k} (cm)`);
+  // 1) colar no modelo: colunas A..S idênticas; colunas calculadas vazias
+  const paste = [head];
+  trees.forEach(t => { const r = [pnum(t.plotId), null, sp(t.spId).cient, null, t.h];
+    for (let k=0;k<7;k++) r.push(t.caps[k] === "" || t.caps[k] === undefined ? null : t.caps[k], null);
+    paste.push(r); });
+  // 2) planilha completa
+  const full = [[...head, "DAP (cm)", "AB (m²)", ...(P.fForma ? ["Vol (m³)"] : []), "Nº ÁRVORE", "OBSERVAÇÃO", "ALERTAS", "REGISTRO"]];
+  trees.forEach(t => { const c = treeCalc(t, P.capMin); const s = sp(t.spId);
+    const r = [pnum(t.plotId), s.popular, s.cient, s.familia, t.h];
+    for (let k=0;k<7;k++){ const v = t.caps[k]; r.push(v === "" || v === undefined ? null : v, v === "" || v === undefined ? null : +c.daps[k].toFixed(4)); }
+    r.push(+c.deq.toFixed(4), +c.ab.toFixed(6));
+    if (P.fForma) r.push(+(c.ab * (t.h||0) * P.fForma).toFixed(6));
+    r.push(t.num, t.obs || "", treeIssues(P, t).join("; "), t.ts ? new Date(t.ts).toLocaleString("pt-BR") : "");
+    full.push(r); });
+  // 3) parcelas
+  const pr = [["PARCELA","LATITUDE","LONGITUDE","PRECISÃO GPS (m)","FUSO","E (m)","N (m)","DECLIVIDADE (°)","Nº INDIVÍDUOS","Nº FUSTES","AB (m²/ha)","OBSERVAÇÃO"]];
+  plots.forEach(pl => { const s = plotStats(P, pl); const u = pl.lat != null ? toUTM(pl.lat, pl.lon, P.utmZone) : null;
+    pr.push([pl.num, pl.lat, pl.lon, pl.acc != null ? Math.round(pl.acc) : null, u ? u.zone : null, u ? +u.E.toFixed(2) : null, u ? +u.N.toFixed(2) : null,
+             pl.decl === "" ? null : pl.decl, s.n, s.fustes, +s.abHa.toFixed(4), pl.obs || ""]); });
+  // 4) espécies
+  const es = [["NOME CIENTÍFICO (com autor)","NOME POPULAR","FAMÍLIA","HÁBITO","ORIGEM","ENDEMISMO","CNCFLORA","IUCN","MMA nº 443/2014","MMA nº 148/2022","Nº INDIVÍDUOS"]];
+  P.species.slice().sort((a,b) => a.cient.localeCompare(b.cient)).forEach(s => es.push([s.cient, s.popular, s.familia, s.habito||"", s.origem||"", s.endemica||"", s.cnc||"", s.iucn||"", s.mma443||"", s.mma148||"", P.trees.filter(t => t.spId === s.id).length]));
+  // 5) levantamento + alertas
+  const info = [["CAMPO","VALOR"],["Levantamento",P.nome],["Município/UF",P.municipio],["Data",P.data],["Equipe / responsável",P.rt],
+    ["Área de supressão (ha)",P.areaSup],["Área da parcela (m²)",P.areaParc],["CAP mínimo por fuste (cm)",P.capMin],["Fator de forma (prévia)",P.fForma],
+    ["Nº de parcelas",plots.length],["Nº de indivíduos",trees.length],["Exportado em",new Date().toLocaleString("pt-BR")],
+    ["Sistema de coordenadas", P.utmZone === "auto" ? "SIRGAS 2000 / UTM (fuso natural de cada ponto)" : `SIRGAS 2000 / UTM ${P.utmZone}S (fuso fixo)`]];
+  const al = [["ALERTA"], ...checkAll(P).map(a => [a])];
+  const wb = XLSX.utils.book_new();
+  const add = (name, aoa, widths) => { const ws = XLSX.utils.aoa_to_sheet(aoa); if (widths) ws["!cols"] = widths.map(w => ({wch:w})); XLSX.utils.book_append_sheet(wb, ws, name); };
+  add("COLAR_NO_MODELO", paste, [9,14,44,14,10,...Array(14).fill(9)]);
+  add("Planilha de Campo", full, [9,14,44,14,10,...Array(14).fill(9),10,11,11,10,24,40,18]);
+  add("PARCELAS", pr, [9,12,12,10,7,13,13,10,10,10,11,30]);
+  add("ESPÉCIES", es, [52,18,16,22,12,10,22,22,14,14,12]);
+  add("LEVANTAMENTO", info, [28,44]);
+  add("ALERTAS", al, [90]);
+  return wb;
+}
+function fileName(P, ext){ return `RAF_${P.nome.replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "")}_${today()}.${ext}`; }
+function download(blob, name){
+  const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+function xlsxBlob(P){
+  const wb = buildWorkbook(P);
+  const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+  return new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+async function share(blob, name){
+  try { const f = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return true; } }
+  catch(e){ if (e && e.name === "AbortError") return true; }
+  return false;
+}
+function backupBlob(projects){ return new Blob([JSON.stringify({ app: "inventario-campo", versao: 1, exportado: new Date().toISOString(), projects }, null, 1)], { type: "application/json" }); }
+
+/* ===================== eventos ===================== */
+function wire(){
+  const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+  on("#bk", () => { if (route.name === "plot") go({name:"proj", pid: route.pid, tab:"plots"}); else go({name:"home"}); });
+  on("#newProj", () => formProj(null));
+  on("#editProj", () => formProj(proj()));
+  on("#newPlot", () => formPlot(null));
+  on("#editPlot", () => formPlot(proj().plots.find(x => x.id === route.plid)));
+  on("#newTree", () => formTree(null));
+  on("#newSp", () => formSp(null));
+  document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => go({name:"proj", pid: b.dataset.open, tab:"plots"}));
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => go({...route, tab: b.dataset.tab}));
+  document.querySelectorAll("[data-plot]").forEach(b => b.onclick = () => go({name:"plot", pid: route.pid, plid: b.dataset.plot}));
+  document.querySelectorAll("[data-tree]").forEach(b => b.onclick = () => formTree(proj().trees.find(t => t.id === b.dataset.tree)));
+  document.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => formSp(proj().species.find(s => s.id === b.dataset.sp)));
+  on("#xlsx", () => { const P = proj(); if (!P.trees.length) { toast("Ainda não há indivíduos para exportar"); return; }
+    if (!window.XLSX) { toast("Biblioteca do Excel não carregou. Reabra o app."); return; }
+    download(xlsxBlob(P), fileName(P, "xlsx")); toast("Excel gerado (pasta Downloads)"); });
+  on("#xlsxShare", async () => { const P = proj(); if (!P.trees.length) { toast("Ainda não há indivíduos para exportar"); return; }
+    const b = xlsxBlob(P); if (!(await share(b, fileName(P, "xlsx")))) { download(b, fileName(P, "xlsx")); toast("Compartilhamento indisponível; arquivo baixado"); } });
+  on("#bkOne", () => { const P = proj(); download(backupBlob([P]), fileName(P, "json")); S.lastBackup = new Date().toISOString(); save(); toast("Backup gerado"); });
+  on("#bkAll", () => { if (!S.projects.length) { toast("Nada para salvar ainda"); return; } download(backupBlob(S.projects), `inventario_backup_${today()}.json`); S.lastBackup = new Date().toISOString(); save(); render(); toast("Backup gerado"); });
+  on("#restore", () => $("#restoreFile").click());
+  const rf = $("#restoreFile"); if (rf) rf.onchange = () => {
+    const f = rf.files[0]; if (!f) return; const rd = new FileReader();
+    rd.onload = () => { try { const d = JSON.parse(rd.result); if (!d.projects) throw 0; let added = 0, upd = 0;
+        d.projects.forEach(p => { const i = S.projects.findIndex(x => x.id === p.id); if (i >= 0) { S.projects[i] = p; upd++; } else { S.projects.push(p); added++; } });
+        save(); render(); toast(`Backup restaurado: ${added} novo(s), ${upd} atualizado(s)`); }
+      catch(e){ toast("Arquivo de backup inválido"); } };
+    rd.readAsText(f);
+  };
+  on("#spBase", () => { const P = proj(); const r = mergeSpecies(P, baseSpecies()); touch(P); render(); toast(`${r.added} espécie(s) incluída(s), ${r.filled} completada(s)`); });
+  on("#spImport", () => $("#spFile").click());
+  const sf = $("#spFile"); if (sf) sf.onchange = () => { const f = sf.files[0]; if (!f) return; const rd = new FileReader();
+    rd.onload = () => { try { const list = parseSpeciesSheet(new Uint8Array(rd.result)); const P = proj(); const r = mergeSpecies(P, list); touch(P); render();
+        toast(`Lista lida (${list.length}): ${r.added} nova(s), ${r.filled} completada(s)`); } catch(e){ toast("Não consegui ler a lista: " + (e.message || "formato inválido")); } };
+    rd.readAsArrayBuffer(f); };
+  on("#delProj", () => { const P = proj(); confirmBox(`Apagar “${P.nome}” com ${P.trees.length} indivíduos? Faça backup antes.`, "Apagar", () => { S.projects = S.projects.filter(x => x.id !== P.id); save(); go({name:"home"}); toast("Levantamento apagado"); }); });
+}
+/* botão "voltar" do Android: fecha o formulário aberto ou sobe um nível */
+const pushNav = () => { try { history.pushState({ nav: Date.now() }, ""); } catch(e){} };
+window.addEventListener("popstate", () => {
+  const m = document.querySelector(".modal"); if (m) { m.remove(); pushNav(); return; }
+  if ($("#layer").innerHTML) { $("#shClose") ? $("#shClose").click() : closeSheet(); pushNav(); return; }
+  if (route.name === "plot") { route = {name:"proj", pid: route.pid, tab:"plots"}; render(); pushNav(); }
+  else if (route.name === "proj") { route = {name:"home"}; render(); }
+});
+load(); pushNav(); render();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); }
+</script>
+</body>
+</html>
